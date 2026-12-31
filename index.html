@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060606">
+<link rel="icon" href="data:,">
+<title>Sana bir mektup var</title>
+<style>html{background:#060606}body{margin:0;color:#a39c8f;font:15px/1.6 Menlo,Consolas,monospace}#bilgi{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:32px}</style>
+</head>
+<body>
+<p id="bilgi"></p>
+<script>
+(async()=>{
+  const bilgi=document.getElementById('bilgi'),k=location.hash.slice(1);
+  if(!k){bilgi.textContent='Bu mektup sadece QR kodla açılıyor.';return}
+  const bekle=setTimeout(()=>{bilgi.textContent='mektup geliyor…'},1200);
+  let anahtar;
+  const ac=async ad=>{const r=await fetch(ad);if(!r.ok)throw new Error('ag');const b=await r.arrayBuffer();
+    try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},anahtar,b.slice(12)))}catch(e){throw new Error('anahtar')}};
+  const calistir=m=>{const s=document.createElement('script');s.textContent=m;document.body.append(s)};
+  try{
+    let ham;try{ham=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));anahtar=await crypto.subtle.importKey('raw',ham,'AES-GCM',false,['decrypt'])}catch(e){throw new Error('anahtar')}
+    const foto=ac('foto.bin');foto.catch(()=>{});
+    const d=new DOMParser().parseFromString(await ac('sayfa.bin'),'text/html');clearTimeout(bekle);
+    window.fotoAc=async()=>{for(let i=0;;i++){try{calistir(await(i?ac('foto.bin'):foto));return}catch(e){await new Promise(r=>setTimeout(r,2000))}}};
+    document.querySelector('style').textContent=d.querySelector('style').textContent;
+    const kod=d.querySelector('script').textContent;d.querySelectorAll('script').forEach(s=>s.remove());
+    document.body.innerHTML=d.body.innerHTML;calistir(kod);
+  }catch(e){clearTimeout(bekle);bilgi.textContent=e.message==='anahtar'?'Bağlantı eksik görünüyor. QR kodu yeniden okutur musun?':'Bağlantı kurulamadı. Sayfayı yeniler misin?'}
+})();
+</script>
+</body>
+</html>
